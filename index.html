@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Fire Guard Chatbot</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f2f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    #chat-container {
+      width: 350px;
+      max-height: 600px;
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #chat-header {
+      background-color: #1d3557;
+      color: white;
+      padding: 10px;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    #chat-messages {
+      flex: 1;
+      padding: 10px;
+      overflow-y: auto;
+      font-size: 14px;
+      height: 400px; /* Fixed height for scrollable area */
+    }
+
+    .user-message, .bot-message {
+      margin-bottom: 10px;
+      clear: both;
+    }
+
+    .user-message {
+      text-align: right;
+      color: #1d3557;
+    }
+
+    .bot-message {
+      text-align: left;
+      color: #000;
+    }
+
+    #chat-input {
+      display: flex;
+      border-top: 1px solid #ccc;
+    }
+
+    #user-input {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      font-size: 14px;
+      outline: none;
+    }
+
+    #send-btn {
+      background-color: #1d3557;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    #send-btn:hover {
+      background-color: #457b9d;
+    }
+
+    .question-button {
+      display: block;
+      background-color: #f1f1f1;
+      color: #000;
+      border: none;
+      padding: 8px;
+      margin: 5px 0;
+      text-align: left;
+      width: 100%;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background-color 0.2s;
+    }
+
+    .question-button:hover {
+      background-color: #e0e0e0;
+    }
+    
+    .question-category {
+      font-weight: bold;
+      margin-top: 10px;
+      color: #1d3557;
+      cursor: pointer;
+      padding: 5px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .question-category:hover {
+      color: #457b9d;
+    }
+    
+    .question-category::after {
+      content: '+';
+      font-size: 18px;
+      transition: transform 0.3s;
+    }
+    
+    .question-category.active::after {
+      content: '-';
+      transform: rotate(180deg);
+    }
+
+    .welcome-message {
+        background-color: #e0f2fe;
+        color: #0c4a6e;
+        padding: 10px;
+        border-radius: 5px;
+        margin-bottom: 10px;
+    }
+    
+    /* Initially hide the question-group content */
+    .question-group {
+      display: none;
+    }
+
+    .show-topics-button {
+      background-color: #4CAF50;
+      color: white;
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+      width: 100%;
+      text-align: center;
+      margin-top: 10px;
+    }
+    
+    .show-topics-button:hover {
+      background-color: #45a049;
+    }
+
+    .hidden-content {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div id="chat-container">
+  <div id="chat-header">Customer Support Chatbot</div>
+  <div id="chat-messages"></div>
+  <div id="chat-input">
+    <input type="text" id="user-input" placeholder="Type a question..." />
+    <button id="send-btn">Send</button>
+  </div>
+</div>
+
+<script>
+  const sendBtn = document.getElementById("send-btn");
+  const userInput = document.getElementById("user-input");
+  const chatMessages = document.getElementById("chat-messages");
+  
+  // This is a single source of truth for all FAQ data
+  const faq = [
+    // General
+    { category: "General Questions", q: "What is Smart Fire Guard?", a: "Smart Fire Guard is an AI-powered fire detection and water suppression system that automatically activates when a fire is detected, minimizing damage and preventing escalation." },
+    { category: "General Questions", q: "How does Smart Fire Guard work?", a: "Our system uses advanced sensors to detect fires, triggering water suppression and sending real-time alerts to your phone." },
+
+    // Features
+    { category: "Product Features", q: "What features does Smart Fire Guard offer?", a: "Smart Fire Guard offers advanced fire detection, automated water suppression, real-time mobile alerts, and integration with other smart devices." },
+    { category: "Product Features", q: "Can Smart Fire Guard be integrated with other smart devices?", a: "Yes, Smart Fire Guard integrates seamlessly with other IoT smart devices, providing comprehensive protection for your home or business." },
+
+    // Ordering and Payment
+    { category: "Ordering and Payment", q: "How do I order Smart Fire Guard?", a: "Simply contact us through our website or phone, and our team will guide you through the ordering process." },
+    { category: "Ordering and Payment", q: "What payment options do you offer?", a: "We offer various payment options, including credit cards and online payment methods." },
+
+    // Installation and Support
+    { category: "Installation and Support", q: "How do I install Smart Fire Guard?", a: "Our team provides comprehensive support for system installation, ensuring a smooth and efficient setup process." },
+    { category: "Installation and Support", q: "What kind of support do you offer?", a: "We offer 24/7 support to help with any questions or issues you may have." },
+
+    // Troubleshooting
+    { category: "Troubleshooting", q: "What should I do if I encounter an issue with Smart Fire Guard?", a: "Contact our support team, and we'll help you troubleshoot or resolve the issue." },
+    { category: "Troubleshooting", q: "How do I reset my Smart Fire Guard system?", a: "Please contact our support team for assistance with resetting your system." },
+
+    // Warranty and Returns
+    { category: "Warranty and Returns", q: "What is the warranty period for Smart Fire Guard?", a: "Our system comes with a comprehensive warranty that covers parts and labor for a specified period." },
+    { category: "Warranty and Returns", q: "Can I return Smart Fire Guard if I'm not satisfied?", a: "Yes, we offer a return policy for customers who are not satisfied with our system." },
+
+    // Technical
+    { category: "Technical Questions", q: "How does Smart Fire Guard detect fires?", a: "Our system uses advanced sensors and AI-powered algorithms to detect fires quickly and accurately." },
+    { category: "Technical Questions", q: "What kind of maintenance is required for Smart Fire Guard?", a: "Regular maintenance includes checking and replacing sensors, ensuring proper water pressure, and updating software." },
+
+    // Integration
+    { category: "Integration Questions", q: "Can Smart Fire Guard integrate with my existing security system?", a: "Yes, Smart Fire Guard can integrate with many popular security systems. Contact us for more information on compatibility." },
+    { category: "Integration Questions", q: "How does Smart Fire Guard work with other smart devices?", a: "Smart Fire Guard can integrate with various smart devices, such as thermostats and security cameras, to provide comprehensive protection." },
+
+    // Customization
+    { category: "Customization Questions", q: "Can I customize Smart Fire Guard to fit my specific needs?", a: "Yes, we offer customization options to fit your specific requirements. Contact us to discuss your needs." },
+    { category: "Customization Questions", q: "How do I configure Smart Fire Guard for my home or business?", a: "Our team will guide you through the configuration process to ensure Smart Fire Guard meets your specific needs." },
+
+    // Setup
+    { category: "Installation and Setup", q: "How long does installation take?", a: "Installation time varies depending on the complexity of the system and the size of your property." },
+    { category: "Installation and Setup", q: "Do I need to shut down my electrical system during installation?", a: "No, our installation process is designed to minimize disruptions to your daily activities." },
+
+    // Warranty
+    { category: "Warranty and Support", q: "What kind of warranty does Smart Fire Guard come with?", a: "Our system comes with a comprehensive warranty that covers parts and labor for a specified period." },
+    { category: "Warranty and Support", q: "How do I contact support if I have a question or issue?", a: "You can contact our support team through our website, phone, or email. We're available 24/7 to assist you." }
+  ];
+
+  const appendMessage = (text, sender) => {
+    const messageDiv = document.createElement("div");
+    messageDiv.className = sender === "user" ? "user-message" : "bot-message";
+    messageDiv.textContent = text;
+    chatMessages.appendChild(messageDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  };
+
+  const getAnswer = (msg) => {
+    msg = msg.toLowerCase().replace(/[^\w\s]/g, "");
+    const match = faq.find(item => item.q.toLowerCase().includes(msg));
+    return match ? match.a : "I'm sorry, I couldn't find an answer to that. Please contact our support team.";
+  };
+
+  const sendMessage = () => {
+    const userMsg = userInput.value.trim();
+    if (!userMsg) return;
+    appendMessage(userMsg, "user");
+    const answer = getAnswer(userMsg);
+    setTimeout(() => appendMessage(answer, "bot"), 500);
+    userInput.value = "";
+  };
+  
+  const displayWelcome = () => {
+      chatMessages.innerHTML = "";
+      
+      const welcome = document.createElement("div");
+      welcome.className = "welcome-message";
+      welcome.innerHTML = "Hi! I'm your Smart Fire Guard assistant. Click a question below or type your own.";
+      chatMessages.appendChild(welcome);
+      
+      const showTopicsBtn = document.createElement("button");
+      showTopicsBtn.className = "show-topics-button";
+      showTopicsBtn.textContent = "Show Topics";
+      showTopicsBtn.onclick = displayTopics;
+      chatMessages.appendChild(showTopicsBtn);
+  };
+  
+  const displayTopics = () => {
+      const showTopicsBtn = document.querySelector(".show-topics-button");
+      if (showTopicsBtn) {
+          showTopicsBtn.remove();
+      }
+
+      const categories = {};
+      faq.forEach(item => {
+          if (!categories[item.category]) {
+              categories[item.category] = [];
+          }
+          categories[item.category].push(item);
+      });
+
+      for (const categoryName in categories) {
+          const categoryHeader = document.createElement("div");
+          categoryHeader.className = "question-category";
+          categoryHeader.textContent = categoryName;
+          chatMessages.appendChild(categoryHeader);
+          
+          const questionGroup = document.createElement("div");
+          questionGroup.className = "question-group";
+          
+          categories[categoryName].forEach(item => {
+              const btn = document.createElement("button");
+              btn.className = "question-button";
+              btn.textContent = item.q;
+              btn.onclick = () => {
+                  appendMessage(item.q, "user");
+                  setTimeout(() => appendMessage(item.a, "bot"), 500);
+                  userInput.value = ""; // Clear the input after sending a question
+              };
+              questionGroup.appendChild(btn);
+          });
+          
+          chatMessages.appendChild(questionGroup);
+          
+          categoryHeader.onclick = () => {
+              questionGroup.style.display = questionGroup.style.display === "block" ? "none" : "block";
+              categoryHeader.classList.toggle('active');
+          };
+      }
+      chatMessages.scrollTop = 0;
+  };
+
+  sendBtn.addEventListener("click", sendMessage);
+
+  userInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+        sendMessage();
+    }
+  });
+  
+  // Display initial welcome message on load
+  window.onload = displayWelcome;
+</script>
+</body>
+</html>
